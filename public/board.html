@@ -24,6 +24,12 @@ main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;p
 #qr{background:#fff;padding:14px;border-radius:16px;width:100%;max-width:300px}
 #qr img,#qr canvas{display:block;width:100%;height:auto}
 #url{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.mini{width:100%;display:grid;gap:8px;margin-top:6px;padding-top:14px;border-top:2px dashed rgba(20,22,31,.25)}
+.mini .row{display:flex;gap:8px}
+.mini input,.mini select{flex:1;background:#14161f;color:#fff;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+.go2{background:#14161f;color:#ffd23f;font-weight:800;font-size:24px;min-height:56px}
+.go2:hover{background:#000}
+#msg2{min-height:1.2em;font-size:15px;font-weight:600;color:#a3001b}
 .stage{background:var(--card);border-radius:24px;padding:30px;min-height:460px;display:flex;flex-direction:column}
 .stage h2{margin:0 0 6px;font-size:44px;line-height:1.05;color:var(--acc)}
 .sub{color:var(--mut);margin:0 0 18px}
@@ -40,6 +46,12 @@ main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;p
     <div id="qr"></div>
     <div id="url"></div>
     <div>ใส่ชื่อ แล้วรอผู้จัดปล่อยตัว</div>
+    <div class="mini">
+      <div class="row"><input id="key" type="password" placeholder="รหัสผู้จัด" autocomplete="off">
+      <select id="dur" aria-label="เวลาต่อรอบ"><option value="30">30 วินาที</option><option value="60" selected>60 วินาที</option><option value="90">90 วินาที</option><option value="120">2 นาที</option><option value="180">3 นาที</option></select></div>
+      <button class="go2" id="bStart" type="button">▶ ปล่อยตัว!</button>
+      <div id="msg2"></div>
+    </div>
   </section>
 
   <section class="stage" id="stage"></section>
@@ -81,9 +93,6 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;justify-conten
   </div>
   <div class="box adm">
     <h3>แผงผู้จัด</h3>
-    <div class="row"><input id="key" type="password" placeholder="รหัสผู้จัด" autocomplete="off">
-      <select id="dur" aria-label="เวลาต่อรอบ"><option value="30">30 วินาที</option><option value="60" selected>60 วินาที</option><option value="90">90 วินาที</option><option value="120">2 นาที</option><option value="180">3 นาที</option></select></div>
-    <div class="row"><button class="btn go" id="bStart" type="button">ปล่อยตัว!</button></div>
     <div class="row"><button class="btn" id="bStop" type="button">จบรอบก่อนเวลา</button><button class="btn" id="bLobby" type="button">กลับหน้ารอผู้เล่น</button></div>
     <div class="row"><a class="btn" href="/api/history.csv" download>ดาวน์โหลดคะแนน (CSV)</a><button class="btn warn" id="bClear" type="button">ล้างคะแนนทั้งหมด</button></div>
     <div id="msg"></div>
@@ -164,13 +173,13 @@ function connect(){
 connect();
 
 async function admin(action,extra){
-  $('msg').textContent='';
+  $('msg').textContent='';$('msg2').textContent='';
   try{
     const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value,action,...extra})});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){$('msg').textContent=d.error||'ทำไม่สำเร็จ';return false}
+    if(!r.ok){$('msg').textContent=$('msg2').textContent=d.error||'ทำไม่สำเร็จ';return false}
     return true;
-  }catch(e){$('msg').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้';return false}
+  }catch(e){$('msg').textContent=$('msg2').textContent='ติดต่อเซิร์ฟเวอร์ไม่ได้';return false}
 }
 $('bStart').onclick=()=>admin('start',{duration:+$('dur').value});
 $('bStop').onclick=()=>admin('stop');
