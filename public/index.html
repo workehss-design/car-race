@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>ซิ่งหลบรถ</title>
-<meta name="claude:search" content="A simple mobile car driving game in Thai where the player steers a car across three lanes to dodge oncoming traffic and collect coins. Tap left or right, swipe, or use arrow keys. It has a score, increasing speed, a best score, and a QR code screen for sharing the game link so others can scan and play. Similar to classic arcade lane racer or road dodge games.">
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14161f;--ink:#fff;--acc:#ffd23f;--hot:#ff3d5a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Kanit,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
-button{font:inherit;cursor:pointer;border:0;border-radius:14px}
+button,input{font:inherit;border:0;border-radius:14px}
+button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -19,85 +19,205 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <style>
 #wrap{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column}
 #hud{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0c0d13;gap:8px}
-#hud b{font-size:24px;color:var(--acc)}
-#hud small{opacity:.7;font-size:13px}
-#qrBtn{background:#2a2d3d;color:#fff;padding:8px 12px;min-height:40px}
+#hud small{opacity:.7;font-size:13px;display:block}
+#hud b{font-size:26px;color:var(--acc);line-height:1.1}
+#me{font-size:15px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%;text-align:center}
 #c{flex:1;width:100%;display:block;background:#3a3f4b}
 #ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;background:#0c0d13}
-#ctl button{min-height:64px;font-size:28px;background:#2a2d3d;color:#fff}
+#ctl button{min-height:68px;font-size:30px;background:#2a2d3d;color:#fff}
 #ctl button:active{background:var(--acc);color:#000}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,11,16,.86);padding:24px;text-align:center}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,11,16,.9);padding:24px;text-align:center}
 .ov[hidden]{display:none}
 .ov h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;color:var(--acc)}
 .ov p{margin:0;max-width:30ch;opacity:.9}
 .big{background:var(--acc);color:#000;font-weight:800;font-size:22px;padding:14px 36px;min-height:56px}
-.ghost{background:#2a2d3d;color:#fff;padding:10px 20px;min-height:44px}
-#qrbox{background:#fff;padding:12px;border-radius:12px;min-height:40px}
-#qrbox:empty{display:none}
-#link{width:100%;max-width:340px;font:16px Kanit,sans-serif;padding:10px;border-radius:10px;border:0}
-.hint{font-size:13px;opacity:.7}
+#nm{width:100%;max-width:300px;font-size:18px;padding:12px;text-align:center}
+#cd{font-size:160px;font-weight:800;line-height:1;color:var(--acc);background:none;pointer-events:none}
+.res{width:100%;max-width:340px;display:grid;gap:6px}
+.res div{display:flex;justify-content:space-between;background:#1f2230;border-radius:10px;padding:8px 14px}
+.res .mine{background:var(--acc);color:#000;font-weight:600}
+.rank{font-size:64px;font-weight:800;line-height:1;color:var(--acc)}
+.hit{position:absolute;inset:0;background:rgba(255,61,90,.35);pointer-events:none;opacity:0;transition:opacity .2s}
+.hit.on{opacity:1}
 </style>
 <div id="wrap">
   <div id="hud">
-    <div><small>คะแนน</small><br><b id="sc">0</b></div>
-    <div><small>สถิติ</small><br><b id="best">0</b></div>
-    <button id="qrBtn" type="button">QR ชวนเพื่อน</button>
+    <div><small>เวลา</small><b id="tm">--</b></div>
+    <div id="me"></div>
+    <div style="text-align:right"><small>คะแนน</small><b id="sc">0</b></div>
   </div>
   <canvas id="c"></canvas>
+  <div class="hit" id="hit"></div>
   <div id="ctl">
     <button id="L" type="button" aria-label="ซ้าย">◀</button>
     <button id="R" type="button" aria-label="ขวา">▶</button>
   </div>
 
-  <div class="ov" id="start">
+  <div class="ov" id="vJoin">
     <h1>ซิ่งหลบรถ</h1>
-    <p>แตะ ◀ ▶ หรือปัดซ้าย-ขวาเพื่อเปลี่ยนเลน หลบรถคันอื่น เก็บเหรียญ 🟡 ได้ +5 ยิ่งไปไกลรถยิ่งเร็ว</p>
-    <input id="nm" maxlength="16" placeholder="ใส่ชื่อของคุณ" autocomplete="off" style="width:100%;max-width:300px;font:18px Kanit,sans-serif;padding:12px;border-radius:12px;border:0;text-align:center">
-    <button class="big" id="go" type="button">เริ่มเล่น</button>
-    <button class="ghost" id="go2" type="button">แสดง QR ให้เพื่อนสแกน</button>
+    <p>ใส่ชื่อแล้วรอผู้จัดกดเริ่ม ทุกคนออกตัวพร้อมกัน ใครวิ่งได้ไกลสุดในเวลาที่กำหนดชนะ</p>
+    <input id="nm" maxlength="16" placeholder="ใส่ชื่อของคุณ" autocomplete="off">
+    <button class="big" id="join" type="button">เข้าร่วม</button>
   </div>
 
-  <div class="ov" id="over" hidden>
-    <h1>ชนแล้ว!</h1>
-    <p id="res"></p>
-    <button class="big" id="again" type="button">เล่นอีกครั้ง</button>
-    <p class="hint" id="who"></p>
+  <div class="ov" id="vWait" hidden>
+    <h1>พร้อมแล้ว!</h1>
+    <p id="waitMsg">รอผู้จัดกดเริ่มเกม…</p>
+    <p class="hint" id="waitCount" style="opacity:.7"></p>
+    <p style="font-size:14px;opacity:.7">วิธีเล่น: แตะ ◀ ▶ หรือปัดจอเพื่อเปลี่ยนเลน หลบรถ เก็บเหรียญ ฿ +5<br>ชนแล้วรถจะหยุด 1.5 วินาที และเสีย 10 คะแนน</p>
+    <button id="rename" type="button" style="background:#2a2d3d;color:#fff;padding:8px 18px;min-height:44px">เปลี่ยนชื่อ</button>
   </div>
 
-  <div class="ov" id="qr" hidden>
-    <h1>สแกนเพื่อเล่น</h1>
-    <div id="qrbox"></div>
-    <p>เปิดกล้องมือถือสแกน แล้วเล่นได้เลย ไม่ต้องลงแอป ไม่ต้องใส่รหัส</p>
-    <details class="hint"><summary>เปลี่ยนลิงก์</summary><input id="link" inputmode="url"></details>
-    <button class="ghost" id="qrClose" type="button">ปิด</button>
+  <div class="ov" id="vCd" hidden style="background:rgba(10,11,16,.6)"><div id="cd">3</div><p>เตรียมตัว!</p></div>
+
+  <div class="ov" id="vDone" hidden>
+    <h1>หมดเวลา!</h1>
+    <p id="doneMsg"></p>
+    <p style="opacity:.7">รอประกาศผลบนจอใหญ่…</p>
+  </div>
+
+  <div class="ov" id="vRes" hidden>
+    <p>อันดับของคุณ</p>
+    <div class="rank" id="myRank">-</div>
+    <p id="myScore"></p>
+    <div class="res" id="top"></div>
+    <p style="opacity:.7;font-size:14px">รอผู้จัดเริ่มรอบถัดไป…</p>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
-const cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=0,H=0,lw=0,dpr=1;
-function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);lw=W/3}
-const ro=new ResizeObserver(()=>{size();if(!run)draw()});ro.observe(cv);size();
+const cv=$('c'),x=cv.getContext('2d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let W=0,H=0,lw=0;
+function size(){const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);lw=W/3;draw()}
+const ro=new ResizeObserver(size);ro.observe(cv);
 
-let pid='';try{pid=localStorage.getItem('carPid')||''}catch(e){}
+// ---- ตัวตนผู้เล่น ----
+let pid='',pname='';
+try{pid=localStorage.getItem('carPid')||'';pname=localStorage.getItem('carName')||''}catch(e){}
 if(!pid){pid=Math.random().toString(36).slice(2,10);try{localStorage.setItem('carPid',pid)}catch(e){}}
-let pname='';try{pname=localStorage.getItem('carName')||''}catch(e){}
 $('nm').value=pname;
-function send(sc,playing){fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid,name:pname,score:sc,playing})}).catch(()=>{})}
-let tick=0;
-let best=0;try{best=+localStorage.getItem('carBest')||0}catch(e){}
-$('best').textContent=best;
 
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+function show(v){['vJoin','vWait','vCd','vDone','vRes'].forEach(k=>$(k).hidden=k!==v)}
+
+let joined=false,es=null;
+async function join(){
+  const n=$('nm').value.trim();
+  if(!n){$('nm').focus();$('nm').placeholder='กรุณาใส่ชื่อก่อนนะ';return}
+  pname=n;try{localStorage.setItem('carName',n)}catch(e){}
+  $('join').disabled=true;
+  try{await post('/api/join',{id:pid,name:n})}catch(e){}
+  $('join').disabled=false;joined=true;$('me').textContent=n;
+  if(!es)connect();else apply(st);
+}
+$('join').onclick=join;
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+$('rename').onclick=()=>{joined=false;show('vJoin')};
+
+// ---- ซิงก์กับเซิร์ฟเวอร์ ----
+let st=null,off=0,myRound=-1;
+const now=()=>Date.now()+off;
+function connect(){
+  es=new EventSource('/api/events?role=player&id='+encodeURIComponent(pid));
+  es.onmessage=e=>{try{const s=JSON.parse(e.data);off=s.now-Date.now();st=s;apply(s)}catch(err){}};
+  es.onerror=()=>{es.close();es=null;setTimeout(()=>{if(!es){post('/api/join',{id:pid,name:pname}).catch(()=>{});connect()}},2000)};
+}
+
+function apply(s){
+  if(!joined)return;
+  const inRound=s.ids&&s.ids.includes(pid);
+  if((s.phase==='countdown'||s.phase==='racing')&&inRound){
+    if(myRound!==s.round){myRound=s.round;prepare(s)}
+    return;
+  }
+  if(s.phase==='countdown'||s.phase==='racing'){
+    if(!race){show('vWait');$('waitMsg').textContent='รอบนี้เริ่มไปแล้ว รอรอบถัดไปนะ';$('waitCount').textContent=''}
+    return;
+  }
+  if(s.phase==='results'&&s.results){
+    if(race){finishLocal();}
+    const mine=myRound===s.round?s.results.find(r=>r.id===pid):null;
+    if(mine||myRound===s.round){
+      $('myRank').textContent=mine?'#'+mine.rank:'-';
+      $('myScore').textContent=mine?`${mine.score} คะแนน · ชน ${mine.crashes} ครั้ง · จาก ${s.results.length} คน`:'';
+      $('top').innerHTML=s.results.slice(0,5).map(r=>`<div class="${r.id===pid?'mine':''}"><span>${r.rank}. ${esc(r.name)}</span><b>${r.score}</b></div>`).join('');
+      show('vRes');return;
+    }
+  }
+  show('vWait');
+  $('waitMsg').textContent='รอผู้จัดกดเริ่มเกม…';
+  $('waitCount').textContent=`ตอนนี้มีผู้เล่น ${s.players.length} คน`;
+}
+
+// ---- เกม (ทุกคนเจอรถชุดเดียวกันด้วย seed เดียวกัน) ----
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const COLORS=['#ff3d5a','#3db8ff','#7cff6b','#c86bff','#ff9a3d','#ffffff'];
-let lane,px,objs,score,speed,dist,run=false,last=0,spawn=0,road=0;
+let race=null;
 
-function reset(){lane=1;px=lane;objs=[];score=0;speed=260;dist=0;spawn=0;road=0;$('sc').textContent=0}
-function move(d){if(!run)return;lane=Math.max(0,Math.min(2,lane+d))}
+function prepare(s){
+  race={round:s.round,startAt:s.startAt,endAt:s.endAt,rand:rng(s.seed),lane:1,px:1,objs:[],dist:0,coins:0,crashes:0,speed:260,spawn:0,road:0,freeze:0,gt:0,last:0,sent:0,done:false};
+  $('sc').textContent=0;show('vCd');
+  requestAnimationFrame(loop);
+}
+function scoreOf(r){return Math.max(0,Math.floor(r.dist/100)+r.coins*5-r.crashes*10)}
+function send(final){if(!race)return;post('/api/score',{id:pid,round:race.round,score:scoreOf(race),crashes:race.crashes}).catch(()=>{});if(final)setTimeout(()=>race&&post('/api/score',{id:pid,round:race.round,score:scoreOf(race),crashes:race.crashes}).catch(()=>{}),800)}
+function move(d){if(!race||race.done||now()<race.startAt||race.freeze>0)return;race.lane=Math.max(0,Math.min(2,race.lane+d))}
 
-function carShape(cx,cy,w,h,col,me){
+function loop(t){
+  const r=race;if(!r)return;
+  const n=now();
+  if(n<r.startAt){$('cd').textContent=Math.ceil((r.startAt-n)/1000);$('tm').textContent=Math.round((r.endAt-r.startAt)/1000);draw();requestAnimationFrame(loop);return}
+  if(!$('vCd').hidden){show(null);r.last=t}
+  const left=Math.max(0,r.endAt-n);
+  $('tm').textContent=Math.ceil(left/1000);
+  if(left<=0){finishLocal();return}
+  const dt=Math.min(.05,(t-r.last)/1000||0);r.last=t;
+  if(r.freeze>0){r.freeze-=dt;if(r.freeze<=0)$('hit').classList.remove('on')}
+  else{
+    r.gt+=dt;r.speed=260+r.gt*9;r.dist+=r.speed*dt;r.road+=r.speed*dt;
+    r.px+=(r.lane-r.px)*Math.min(1,dt*14);
+    r.spawn-=dt;
+    if(r.spawn<=0){
+      const lanes=[0,1,2].sort(()=>r.rand()-.5);
+      const two=r.rand()<Math.min(.55,.15+r.speed/1500);
+      const k=two?2:1;
+      for(let i=0;i<k;i++)r.objs.push({l:lanes[i],y:-80,c:COLORS[r.rand()*6|0],coin:false,v:.35+r.rand()*.25});
+      if(r.rand()<.4)r.objs.push({l:lanes[2],y:-200,coin:true,v:0});
+      r.spawn=Math.max(.45,1.3-r.speed/900);
+    }
+    const cw=Math.min(lw*.55,64),ch=cw*1.7,py=H-ch*.85;
+    for(const o of r.objs){
+      o.y+=r.speed*(1-o.v)*dt;
+      if(o.dead)continue;
+      const dx=Math.abs(lw*o.l-lw*r.px);
+      if(dx<cw*.8&&Math.abs(o.y-py)<(o.coin?ch*.5:ch*.85)){
+        o.dead=true;
+        if(o.coin)r.coins++;
+        else{r.crashes++;r.freeze=1.5;$('hit').classList.add('on');try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
+          r.objs.forEach(q=>{if(Math.abs(q.y-py)<ch*2)q.dead=true})}
+      }
+    }
+    r.objs=r.objs.filter(o=>!o.dead&&o.y<H+120);
+  }
+  $('sc').textContent=scoreOf(r);
+  r.sent+=dt;if(r.sent>1){r.sent=0;send(false)}
+  draw();requestAnimationFrame(loop);
+}
+function finishLocal(){
+  const r=race;if(!r||r.done)return;r.done=true;
+  $('hit').classList.remove('on');$('tm').textContent='0';
+  send(true);
+  $('doneMsg').textContent=`คุณได้ ${scoreOf(r)} คะแนน (ชน ${r.crashes} ครั้ง)`;
+  show('vDone');race=null;
+}
+
+// ---- วาด ----
+function rr(a,b,w,h,q){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,q):x.rect(a,b,w,h)}
+function car(cx,cy,w,h,col,me,blink){
+  if(blink&&Math.floor(performance.now()/120)%2)return;
   x.fillStyle='rgba(0,0,0,.3)';x.fillRect(cx-w/2+4,cy-h/2+6,w,h);
   x.fillStyle=col;rr(cx-w/2,cy-h/2,w,h,w*.25);x.fill();
   x.fillStyle='#1b2130';rr(cx-w*.36,cy-h*(me?.22:.05),w*.72,h*.22,6);x.fill();
@@ -106,77 +226,31 @@ function carShape(cx,cy,w,h,col,me){
   const ly=me?cy-h/2+4:cy+h/2-10;x.fillRect(cx-w*.38,ly,w*.2,6);x.fillRect(cx+w*.18,ly,w*.2,6);
   x.fillStyle='#111';[-1,1].forEach(s=>{x.fillRect(cx+s*w/2-(s>0?2:4),cy-h*.32,6,h*.18);x.fillRect(cx+s*w/2-(s>0?2:4),cy+h*.16,6,h*.18)});
 }
-function rr(a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)}
-
 function draw(){
+  if(!W)return;
+  const r=race||{road:0,objs:[],px:1,freeze:0};
   x.fillStyle='#2f7d3a';x.fillRect(0,0,W,H);
-  const m=8;x.fillStyle='#3a3f4b';x.fillRect(m,0,W-m*2,H);
-  x.fillStyle='#fff';x.fillRect(m,0,4,H);x.fillRect(W-m-4,0,4,H);
+  x.fillStyle='#3a3f4b';x.fillRect(8,0,W-16,H);
+  x.fillStyle='#fff';x.fillRect(8,0,4,H);x.fillRect(W-12,0,4,H);
   x.fillStyle='rgba(255,255,255,.75)';
-  for(let i=1;i<3;i++)for(let y=(road%60)-60;y<H;y+=60)x.fillRect(lw*i-3,y,6,32);
+  for(let i=1;i<3;i++)for(let y=(r.road%60)-60;y<H;y+=60)x.fillRect(lw*i-3,y,6,32);
   const cw=Math.min(lw*.55,64),ch=cw*1.7;
-  objs.forEach(o=>{const cx=lw*o.l+lw/2;
-    if(o.coin){x.fillStyle='#ffd23f';x.beginPath();x.arc(cx,o.y,cw*.28,0,7);x.fill();x.fillStyle='#c79a00';x.font=`800 ${cw*.3}px Kanit`;x.textAlign='center';x.textBaseline='middle';x.fillText('฿',cx,o.y+1)}
-    else carShape(cx,o.y,cw,ch,o.c,false)});
-  carShape(lw*px+lw/2,H-ch*.85,cw,ch,'#ffd23f',true);
+  r.objs.forEach(o=>{const cx=lw*o.l+lw/2;
+    if(o.coin){x.fillStyle='#ffd23f';x.beginPath();x.arc(cx,o.y,cw*.28,0,7);x.fill();x.fillStyle='#a77f00';x.font=`800 ${cw*.3}px Kanit`;x.textAlign='center';x.textBaseline='middle';x.fillText('฿',cx,o.y+1)}
+    else car(cx,o.y,cw,ch,o.c,false)});
+  car(lw*r.px+lw/2,H-ch*.85,cw,ch,'#ffd23f',true,r.freeze>0);
 }
 
-function loop(t){
-  if(!run)return;
-  const dt=Math.min(.05,(t-last)/1000||0);last=t;
-  speed+=dt*9;dist+=speed*dt;road+=speed*dt;
-  px+=(lane-px)*Math.min(1,dt*14);
-  spawn-=dt;
-  if(spawn<=0){
-    const free=[0,1,2].sort(()=>Math.random()-.5);
-    const n=Math.random()<Math.min(.55,.15+speed/1500)?2:1;
-    for(let i=0;i<n;i++)objs.push({l:free[i],y:-80,c:COLORS[Math.random()*6|0],coin:false,v:.35+Math.random()*.25});
-    if(Math.random()<.4)objs.push({l:free[2],y:-200,coin:true,v:0});
-    spawn=Math.max(.45,1.3-speed/900);
-  }
-  const cw=Math.min(lw*.55,64),ch=cw*1.7,py=H-ch*.85;
-  for(const o of objs){o.y+=speed*(1-o.v)*dt+ (o.coin?0:0);
-    const dx=Math.abs((lw*o.l+lw/2)-(lw*px+lw/2));
-    if(dx<cw*.8&&Math.abs(o.y-py)<(o.coin?ch*.5:ch*.85)){
-      if(o.coin){o.dead=true;score+=5}else{crash();return}
-    }}
-  objs=objs.filter(o=>!o.dead&&o.y<H+120);
-  const s=score+Math.floor(dist/100);$('sc').textContent=s;tick+=dt;if(tick>.8){tick=0;send(s,true)}
-  draw();requestAnimationFrame(loop);
-}
-function crash(){
-  run=false;const s=score+Math.floor(dist/100);
-  draw();x.fillStyle='rgba(255,61,90,.35)';x.fillRect(0,0,W,H);
-  const nb=s>best;if(nb){best=s;try{localStorage.setItem('carBest',best)}catch(e){}$('best').textContent=best}
-  $('res').textContent=`ได้ ${s} คะแนน`+(nb?' 🎉 สถิติใหม่!':` (สถิติ ${best})`);
-  try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
-  send(s,false);$('who').textContent='เล่นในชื่อ '+pname;
-  $('over').hidden=false;
-}
-function start(){
-  if(!$('over').hidden&&pname){}else{const n=$('nm').value.trim();if(!n){$('nm').focus();$('nm').placeholder='กรุณาใส่ชื่อก่อนนะ';return}pname=n;try{localStorage.setItem('carName',n)}catch(e){}}
-  tick=0;send(0,true);$('start').hidden=true;$('over').hidden=true;reset();run=true;last=performance.now();requestAnimationFrame(loop)}
-
-$('go').onclick=start;$('go2').onclick=()=>{$('start').hidden=true;$('qr').hidden=false;makeQR()};$('again').onclick=start;
+// ---- ปุ่มควบคุม ----
 $('L').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});
 $('R').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key==='Enter'&&!run&&$('qr').hidden)start()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)});
 let sx=null;
 cv.addEventListener('pointerdown',e=>{sx=e.clientX});
 cv.addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>25)move(d>0?1:-1);else move(e.clientX-cv.getBoundingClientRect().left<W/2?-1:1);sx=null});
 
-function makeQR(){
-  const v=$('link').value.trim(),box=$('qrbox');box.innerHTML='';
-  if(!v||typeof QRCode==='undefined')return;
-  new QRCode(box,{text:v,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
-  
-}
-$('link').value=location.origin+'/';
-$('link').addEventListener('input',makeQR);
-$('qrBtn').onclick=()=>{run=false;$('qr').hidden=false;makeQR()};
-$('qrClose').onclick=()=>{$('qr').hidden=true;if(!$('over').hidden||!$('start').hidden)return;$('start').hidden=false};
-
-draw();
+if(pname){joined=false}
+show('vJoin');size();
 }
 </script>
 </body>
