@@ -1,0 +1,8 @@
+{
+  "name": "car-race",
+  "version": "1.0.0",
+  "description": "ซิ่งหลบรถ - เกมแข่งคะแนน realtime",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

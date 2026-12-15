@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ซิ่งหลบรถ</title>
+<meta name="claude:search" content="A simple mobile car driving game in Thai where the player steers a car across three lanes to dodge oncoming traffic and collect coins. Tap left or right, swipe, or use arrow keys. It has a score, increasing speed, a best score, and a QR code screen for sharing the game link so others can scan and play. Similar to classic arcade lane racer or road dodge games.">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161f;--ink:#fff;--acc:#ffd23f;--hot:#ff3d5a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Kanit,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#wrap{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0c0d13;gap:8px}
+#hud b{font-size:24px;color:var(--acc)}
+#hud small{opacity:.7;font-size:13px}
+#qrBtn{background:#2a2d3d;color:#fff;padding:8px 12px;min-height:40px}
+#c{flex:1;width:100%;display:block;background:#3a3f4b}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;background:#0c0d13}
+#ctl button{min-height:64px;font-size:28px;background:#2a2d3d;color:#fff}
+#ctl button:active{background:var(--acc);color:#000}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,11,16,.86);padding:24px;text-align:center}
+.ov[hidden]{display:none}
+.ov h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;color:var(--acc)}
+.ov p{margin:0;max-width:30ch;opacity:.9}
+.big{background:var(--acc);color:#000;font-weight:800;font-size:22px;padding:14px 36px;min-height:56px}
+.ghost{background:#2a2d3d;color:#fff;padding:10px 20px;min-height:44px}
+#qrbox{background:#fff;padding:12px;border-radius:12px;min-height:40px}
+#qrbox:empty{display:none}
+#link{width:100%;max-width:340px;font:16px Kanit,sans-serif;padding:10px;border-radius:10px;border:0}
+.hint{font-size:13px;opacity:.7}
+</style>
+<div id="wrap">
+  <div id="hud">
+    <div><small>คะแนน</small><br><b id="sc">0</b></div>
+    <div><small>สถิติ</small><br><b id="best">0</b></div>
+    <button id="qrBtn" type="button">QR ชวนเพื่อน</button>
+  </div>
+  <canvas id="c"></canvas>
+  <div id="ctl">
+    <button id="L" type="button" aria-label="ซ้าย">◀</button>
+    <button id="R" type="button" aria-label="ขวา">▶</button>
+  </div>
+
+  <div class="ov" id="start">
+    <h1>ซิ่งหลบรถ</h1>
+    <p>แตะ ◀ ▶ หรือปัดซ้าย-ขวาเพื่อเปลี่ยนเลน หลบรถคันอื่น เก็บเหรียญ 🟡 ได้ +5 ยิ่งไปไกลรถยิ่งเร็ว</p>
+    <input id="nm" maxlength="16" placeholder="ใส่ชื่อของคุณ" autocomplete="off" style="width:100%;max-width:300px;font:18px Kanit,sans-serif;padding:12px;border-radius:12px;border:0;text-align:center">
+    <button class="big" id="go" type="button">เริ่มเล่น</button>
+    <button class="ghost" id="go2" type="button">แสดง QR ให้เพื่อนสแกน</button>
+  </div>
+
+  <div class="ov" id="over" hidden>
+    <h1>ชนแล้ว!</h1>
+    <p id="res"></p>
+    <button class="big" id="again" type="button">เล่นอีกครั้ง</button>
+    <p class="hint" id="who"></p>
+  </div>
+
+  <div class="ov" id="qr" hidden>
+    <h1>สแกนเพื่อเล่น</h1>
+    <div id="qrbox"></div>
+    <p>เปิดกล้องมือถือสแกน แล้วเล่นได้เลย ไม่ต้องลงแอป ไม่ต้องใส่รหัส</p>
+    <details class="hint"><summary>เปลี่ยนลิงก์</summary><input id="link" inputmode="url"></details>
+    <button class="ghost" id="qrClose" type="button">ปิด</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,lw=0,dpr=1;
+function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);lw=W/3}
+const ro=new ResizeObserver(()=>{size();if(!run)draw()});ro.observe(cv);size();
+
+let pid='';try{pid=localStorage.getItem('carPid')||''}catch(e){}
+if(!pid){pid=Math.random().toString(36).slice(2,10);try{localStorage.setItem('carPid',pid)}catch(e){}}
+let pname='';try{pname=localStorage.getItem('carName')||''}catch(e){}
+$('nm').value=pname;
+function send(sc,playing){fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pid,name:pname,score:sc,playing})}).catch(()=>{})}
+let tick=0;
+let best=0;try{best=+localStorage.getItem('carBest')||0}catch(e){}
+$('best').textContent=best;
+
+const COLORS=['#ff3d5a','#3db8ff','#7cff6b','#c86bff','#ff9a3d','#ffffff'];
+let lane,px,objs,score,speed,dist,run=false,last=0,spawn=0,road=0;
+
+function reset(){lane=1;px=lane;objs=[];score=0;speed=260;dist=0;spawn=0;road=0;$('sc').textContent=0}
+function move(d){if(!run)return;lane=Math.max(0,Math.min(2,lane+d))}
+
+function carShape(cx,cy,w,h,col,me){
+  x.fillStyle='rgba(0,0,0,.3)';x.fillRect(cx-w/2+4,cy-h/2+6,w,h);
+  x.fillStyle=col;rr(cx-w/2,cy-h/2,w,h,w*.25);x.fill();
+  x.fillStyle='#1b2130';rr(cx-w*.36,cy-h*(me?.22:.05),w*.72,h*.22,6);x.fill();
+  rr(cx-w*.36,cy+h*(me?.12:-.32),w*.72,h*.16,6);x.fill();
+  x.fillStyle=me?'#fff6b0':'#ff6b6b';
+  const ly=me?cy-h/2+4:cy+h/2-10;x.fillRect(cx-w*.38,ly,w*.2,6);x.fillRect(cx+w*.18,ly,w*.2,6);
+  x.fillStyle='#111';[-1,1].forEach(s=>{x.fillRect(cx+s*w/2-(s>0?2:4),cy-h*.32,6,h*.18);x.fillRect(cx+s*w/2-(s>0?2:4),cy+h*.16,6,h*.18)});
+}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)}
+
+function draw(){
+  x.fillStyle='#2f7d3a';x.fillRect(0,0,W,H);
+  const m=8;x.fillStyle='#3a3f4b';x.fillRect(m,0,W-m*2,H);
+  x.fillStyle='#fff';x.fillRect(m,0,4,H);x.fillRect(W-m-4,0,4,H);
+  x.fillStyle='rgba(255,255,255,.75)';
+  for(let i=1;i<3;i++)for(let y=(road%60)-60;y<H;y+=60)x.fillRect(lw*i-3,y,6,32);
+  const cw=Math.min(lw*.55,64),ch=cw*1.7;
+  objs.forEach(o=>{const cx=lw*o.l+lw/2;
+    if(o.coin){x.fillStyle='#ffd23f';x.beginPath();x.arc(cx,o.y,cw*.28,0,7);x.fill();x.fillStyle='#c79a00';x.font=`800 ${cw*.3}px Kanit`;x.textAlign='center';x.textBaseline='middle';x.fillText('฿',cx,o.y+1)}
+    else carShape(cx,o.y,cw,ch,o.c,false)});
+  carShape(lw*px+lw/2,H-ch*.85,cw,ch,'#ffd23f',true);
+}
+
+function loop(t){
+  if(!run)return;
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  speed+=dt*9;dist+=speed*dt;road+=speed*dt;
+  px+=(lane-px)*Math.min(1,dt*14);
+  spawn-=dt;
+  if(spawn<=0){
+    const free=[0,1,2].sort(()=>Math.random()-.5);
+    const n=Math.random()<Math.min(.55,.15+speed/1500)?2:1;
+    for(let i=0;i<n;i++)objs.push({l:free[i],y:-80,c:COLORS[Math.random()*6|0],coin:false,v:.35+Math.random()*.25});
+    if(Math.random()<.4)objs.push({l:free[2],y:-200,coin:true,v:0});
+    spawn=Math.max(.45,1.3-speed/900);
+  }
+  const cw=Math.min(lw*.55,64),ch=cw*1.7,py=H-ch*.85;
+  for(const o of objs){o.y+=speed*(1-o.v)*dt+ (o.coin?0:0);
+    const dx=Math.abs((lw*o.l+lw/2)-(lw*px+lw/2));
+    if(dx<cw*.8&&Math.abs(o.y-py)<(o.coin?ch*.5:ch*.85)){
+      if(o.coin){o.dead=true;score+=5}else{crash();return}
+    }}
+  objs=objs.filter(o=>!o.dead&&o.y<H+120);
+  const s=score+Math.floor(dist/100);$('sc').textContent=s;tick+=dt;if(tick>.8){tick=0;send(s,true)}
+  draw();requestAnimationFrame(loop);
+}
+function crash(){
+  run=false;const s=score+Math.floor(dist/100);
+  draw();x.fillStyle='rgba(255,61,90,.35)';x.fillRect(0,0,W,H);
+  const nb=s>best;if(nb){best=s;try{localStorage.setItem('carBest',best)}catch(e){}$('best').textContent=best}
+  $('res').textContent=`ได้ ${s} คะแนน`+(nb?' 🎉 สถิติใหม่!':` (สถิติ ${best})`);
+  try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
+  send(s,false);$('who').textContent='เล่นในชื่อ '+pname;
+  $('over').hidden=false;
+}
+function start(){
+  if(!$('over').hidden&&pname){}else{const n=$('nm').value.trim();if(!n){$('nm').focus();$('nm').placeholder='กรุณาใส่ชื่อก่อนนะ';return}pname=n;try{localStorage.setItem('carName',n)}catch(e){}}
+  tick=0;send(0,true);$('start').hidden=true;$('over').hidden=true;reset();run=true;last=performance.now();requestAnimationFrame(loop)}
+
+$('go').onclick=start;$('go2').onclick=()=>{$('start').hidden=true;$('qr').hidden=false;makeQR()};$('again').onclick=start;
+$('L').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});
+$('R').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key==='Enter'&&!run&&$('qr').hidden)start()});
+let sx=null;
+cv.addEventListener('pointerdown',e=>{sx=e.clientX});
+cv.addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;if(Math.abs(d)>25)move(d>0?1:-1);else move(e.clientX-cv.getBoundingClientRect().left<W/2?-1:1);sx=null});
+
+function makeQR(){
+  const v=$('link').value.trim(),box=$('qrbox');box.innerHTML='';
+  if(!v||typeof QRCode==='undefined')return;
+  new QRCode(box,{text:v,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+  
+}
+$('link').value=location.origin+'/';
+$('link').addEventListener('input',makeQR);
+$('qrBtn').onclick=()=>{run=false;$('qr').hidden=false;makeQR()};
+$('qrClose').onclick=()=>{$('qr').hidden=true;if(!$('over').hidden||!$('start').hidden)return;$('start').hidden=false};
+
+draw();
+}
+</script>
+</body>
+</html>
