@@ -158,7 +158,7 @@ const COLORS=['#ff3d5a','#3db8ff','#7cff6b','#c86bff','#ff9a3d','#ffffff'];
 let race=null;
 
 function prepare(s){
-  race={round:s.round,startAt:s.startAt,endAt:s.endAt,rand:rng(s.seed),lane:1,px:1,objs:[],dist:0,coins:0,crashes:0,speed:260,spawn:0,road:0,freeze:0,gt:0,last:0,sent:0,done:false};
+  race={round:s.round,startAt:s.startAt,endAt:s.endAt,rand:rng(s.seed),lane:1,px:1,objs:[],dist:0,coins:0,crashes:0,safe:1,speed:260,spawn:0,road:0,freeze:0,gt:0,last:0,sent:0,done:false};
   $('sc').textContent=0;show('vCd');
   requestAnimationFrame(loop);
 }
@@ -181,19 +181,22 @@ function loop(t){
     r.px+=(r.lane-r.px)*Math.min(1,dt*14);
     r.spawn-=dt;
     if(r.spawn<=0){
-      const lanes=[0,1,2].sort(()=>r.rand()-.5);
-      const two=r.rand()<Math.min(.55,.15+r.speed/1500);
-      const k=two?2:1;
-      for(let i=0;i<k;i++)r.objs.push({l:lanes[i],y:-80,c:COLORS[r.rand()*6|0],coin:false,v:.35+r.rand()*.25});
-      if(r.rand()<.4)r.objs.push({l:lanes[2],y:-200,coin:true,v:0});
-      r.spawn=Math.max(.45,1.3-r.speed/900);
+      // รับประกันว่ามีทางหลบเสมอ: ทางว่างของแถวใหม่ห่างจากทางว่างเดิมไม่เกิน 1 เลน
+      const two=r.rand()<Math.min(.5,.15+r.speed/1600);
+      let free;
+      if(two){const opts=[r.safe-1,r.safe,r.safe+1].filter(l=>l>=0&&l<=2);free=opts[r.rand()*opts.length|0];r.safe=free;
+        [0,1,2].filter(l=>l!==free).forEach(l=>r.objs.push({l,y:-80,c:COLORS[r.rand()*6|0],coin:false,v:.4}));}
+      else{const opts=[0,1,2].filter(l=>l!==r.safe);const b=opts[r.rand()*opts.length|0];free=r.safe;
+        r.objs.push({l:b,y:-80,c:COLORS[r.rand()*6|0],coin:false,v:.4});}
+      if(r.rand()<.4)r.objs.push({l:free,y:-80,coin:true,v:.4});
+      r.spawn=Math.max(.65,1.3-r.speed/1000);
     }
     const cw=Math.min(lw*.55,64),ch=cw*1.7,py=H-ch*.85;
     for(const o of r.objs){
       o.y+=r.speed*(1-o.v)*dt;
       if(o.dead)continue;
       const dx=Math.abs(lw*o.l-lw*r.px);
-      if(dx<cw*.8&&Math.abs(o.y-py)<(o.coin?ch*.5:ch*.85)){
+      if(dx<(o.coin?cw*.8:cw*.7)&&Math.abs(o.y-py)<(o.coin?ch*.5:ch*.8)){
         o.dead=true;
         if(o.coin)r.coins++;
         else{r.crashes++;r.freeze=1.5;$('hit').classList.add('on');try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
