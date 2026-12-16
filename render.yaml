@@ -5,7 +5,4 @@ services:
     plan: free
     buildCommand: echo "no build"
     startCommand: node server.js
-    envVars:
-      - key: ADMIN_KEY
-        generateValue: false
-        value: "1234"
+    healthCheckPath: /health

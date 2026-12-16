@@ -1,0 +1,61 @@
+แข่งเป็ดนิ้วไว version 6: TAP RACE + PRIZE DRAW + LUCKY DRAW 2 - for the IT team
+
+Needs: Node.js 18 or newer. Nothing to install with npm. Run ONE copy only.
+
+FOR THE PARTY (300 people): use a cloud host that runs Node.js and supports WebSocket
+1. Upload server.js and package.json. Start command: node server.js
+2. Set HOST_KEY to a secret word of your own. Optional: PUBLIC_URL = the https address, if the QR code shows the wrong one.
+3. Use a plan that does not go to sleep, in a region close to Thailand.
+4. Use a host with a permanent disk, or keep the same server running all night. Names, prizes and winners are saved in
+   saved-data.json next to server.js. A host that wipes its disk on restart will lose them.
+5. Big screen: https://YOUR-ADDRESS/screen?key=YOUR-SECRET-WORD  (Chrome, 16:9, laptop sound connected to the speakers)
+6. Keep that link private. Whoever has it can see the staff list and control the draw.
+QUIZ NGAN WAT is a separate game with its own address.
+
+BEFORE THE PARTY
+1. "..." > Staff list and prizes. Paste the names from Excel: name first, department second. Save.
+   Repeated lines are removed, so nobody gets two chances. Saving a new list clears the winners.
+2. Type the 10 prizes. Save.
+3. Rehearse, then "..." > Clear winners (rehearsal). Do not forget this step.
+
+GUESTS
+- Scan, type their name, pick it from the list. One phone per name.
+- If a name is taken by mistake: "..." > Players, press the name twice to free it.
+
+TAP RACE (แตะแข่ง)
+- Most taps wins. Same taps: whoever got there first. Two fingers at most. Over 20 taps a second is put out.
+
+PRIZE DRAW (จับรางวัล)
+- Order: prize 10 down to prize 1. Prizes 3, 2 and 1 get the long show (over a minute). The others are about 25 to 30 seconds.
+- The winner is picked by the computer's secure random generator. Every person has the same chance. Tapping and cheering change nothing.
+- Winner is here: "Here: give prize". Not here: "Not here: draw again" draws the same prize again with the quick show.
+- A winner leaves all later draws. So does a person who was not in the room. To put an absent person back:
+  "..." > Players, press the pink name.
+- People without a phone are in the draw too. You can turn that off in "Staff list and prizes".
+- "..." > Winners file downloads every result with the time, including the absent ones.
+
+LUCKY DRAW 2 (จับรางวัล 2)
+1. "Race: 300 to 10": the lucky race from the prize draw runs until 10 people are left. They come on stage with their phones.
+   Someone not in the room? "..." > Finalists and bonus: take the name out, then fill the empty place at random or search a name.
+   Type the bonus prize there too.
+2. "Open guessing": everyone else guesses ONE time who will win 1st prize (60 seconds). Then the screen shows the crowd favourites.
+3. Seven games. The people on stage choose on their phones, but luck decides. Whoever goes out gets that prize:
+   10+9 star tree (2 of 10 stars go out), 8+7 ropes (2 people), 6 crocodile teeth, 5 balloon pump, 4 glass bridge,
+   3 stop the wheel (lowest number goes out), 2 and 1 treasure chest: 6 keys, only 1 opens it. Whoever opens it wins 1st prize.
+   The MC presses the black button to start each game. If someone is slow, the game moves on by itself.
+   Move the mouse to see "Skip waiting".
+4. "Who guessed right?", then "Draw 1 bonus winner". Not in the room: "Not here: draw again".
+- All results are pure luck. The hidden answers are set before anyone chooses.
+- It uses the same staff list and the same 10 prizes as the prize draw. Use one of the two formats on the night, not both.
+- People who already won in the prize draw are left out of the race to 10. After a rehearsal: switch to จับรางวัล, "..." > Clear winners (rehearsal).
+- Results are in the Winners file. A new show replaces the old Lucky Draw 2 results, so download the file first.
+- If the server restarts, the show continues from the current prize.
+
+SOUNDS (optional)
+- The game makes its own sound. To use recorded sound, make a folder called sounds next to server.js and put MP3 files in it.
+- Effects: boom.mp3, smash.mp3, riser.mp3, drumroll.mp3, cheer.mp3, winner.mp3
+- Music that loops: lobby.mp3, think.mp3, board.mp3, party.mp3
+- Use these exact small-letter names. Any file that is missing uses the built-in sound. Reload the big screen after adding files.
+- The big hits need real bass. Connect the laptop to the venue speakers with a subwoofer, and test the volume before guests arrive.
+
+Press "Turn on music" first. Buttons hide during the show; move the mouse to bring them back.
